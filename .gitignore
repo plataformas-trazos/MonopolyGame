@@ -1,0 +1,24 @@
+# UE5 Build artifacts
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+
+# IDE
+.vs/
+.vscode/
+*.sln
+*.vcxproj*
+*.suo
+*.sdf
+*.opensdf
+*.opendb
+
+# OS
+Thumbs.db
+.DS_Store
+
+# UE5 generated
+*.VC.db
+*.VC.opendb
