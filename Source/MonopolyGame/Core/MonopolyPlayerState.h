@@ -90,8 +90,6 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Monopoly|Player")
 	bool OwnsProperty(int32 TilePosition) const;
-
-	UFUNCTION(BlueprintPure, Category = "Monopoly|Player")
 	FOwnedProperty* FindOwnedProperty(int32 TilePosition);
 
 	UFUNCTION(BlueprintPure, Category = "Monopoly|Player")
