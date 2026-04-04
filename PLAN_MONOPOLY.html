@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN MONOPOLY — MonopolyGame UE5</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0a0a; color: #e0e0e0; line-height: 1.6; }
+
+  .header { background: linear-gradient(135deg, #1a1a2e, #16213e); padding: 60px 40px; text-align: center; border-bottom: 3px solid #e94560; }
+  .header h1 { font-size: 3rem; color: #fff; margin-bottom: 10px; letter-spacing: 2px; }
+  .header h1 span { color: #e94560; }
+  .header p { font-size: 1.1rem; color: #888; max-width: 600px; margin: 0 auto; }
+
+  .stats-bar { display: flex; justify-content: center; gap: 40px; padding: 30px; background: #111; border-bottom: 1px solid #222; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat-value { font-size: 2rem; font-weight: 700; color: #e94560; }
+  .stat-label { font-size: 0.8rem; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 40px 20px; }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 50px; }
+  .info-card { background: #141414; border: 1px solid #222; border-radius: 8px; padding: 24px; }
+  .info-card h3 { color: #e94560; margin-bottom: 12px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
+  .info-card p, .info-card li { color: #aaa; font-size: 0.95rem; }
+  .info-card ul { list-style: none; }
+  .info-card ul li { padding: 4px 0; }
+  .info-card ul li::before { content: "→ "; color: #e94560; }
+  .info-card a { color: #4ea8de; text-decoration: none; }
+  .info-card a:hover { text-decoration: underline; }
+
+  .phase { margin-bottom: 50px; }
+  .phase-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 2px solid #222; }
+  .phase-number { background: #e94560; color: #fff; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 700; flex-shrink: 0; }
+  .phase-number.done { background: #2ecc71; }
+  .phase-title { font-size: 1.5rem; color: #fff; }
+  .phase-subtitle { font-size: 0.85rem; color: #666; }
+  .phase-status { margin-left: auto; padding: 6px 16px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+  .status-done { background: #2ecc7122; color: #2ecc71; border: 1px solid #2ecc7144; }
+  .status-next { background: #e9456022; color: #e94560; border: 1px solid #e9456044; }
+  .status-pending { background: #33333344; color: #666; border: 1px solid #33333366; }
+
+  .steps { display: grid; gap: 12px; }
+  .step { background: #141414; border: 1px solid #222; border-radius: 8px; padding: 20px 24px; display: flex; gap: 16px; align-items: flex-start; }
+  .step-num { background: #1a1a2e; color: #4ea8de; width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+  .step-content { flex: 1; }
+  .step-title { color: #fff; font-weight: 600; margin-bottom: 4px; }
+  .step-desc { color: #888; font-size: 0.9rem; }
+  .step-detail { color: #666; font-size: 0.85rem; margin-top: 8px; padding: 10px 14px; background: #0d0d0d; border-radius: 6px; border-left: 3px solid #e94560; }
+  .step-detail code { color: #4ea8de; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 0.85rem; }
+  .step-check { color: #2ecc71; font-weight: 700; }
+
+  .file-tree { background: #0d0d0d; border: 1px solid #222; border-radius: 8px; padding: 20px; margin: 20px 0; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 0.82rem; color: #888; line-height: 1.8; overflow-x: auto; }
+  .file-tree .folder { color: #4ea8de; }
+  .file-tree .file { color: #aaa; }
+  .file-tree .comment { color: #555; }
+
+  .features-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  .features-table th { text-align: left; padding: 10px 16px; background: #1a1a2e; color: #4ea8de; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
+  .features-table td { padding: 10px 16px; border-bottom: 1px solid #1a1a1a; font-size: 0.9rem; }
+  .features-table tr:hover { background: #141414; }
+  .check { color: #2ecc71; }
+  .cross { color: #e94560; }
+
+  .tech-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; margin: 2px; }
+  .badge-cpp { background: #00599c22; color: #4ea8de; border: 1px solid #00599c44; }
+  .badge-bp { background: #0e79b222; color: #3498db; border: 1px solid #0e79b244; }
+  .badge-umg { background: #8e44ad22; color: #9b59b6; border: 1px solid #8e44ad44; }
+  .badge-net { background: #e9456022; color: #e94560; border: 1px solid #e9456044; }
+
+  .notes { background: #141414; border: 1px solid #222; border-radius: 8px; padding: 24px; margin: 30px 0; }
+  .notes h3 { color: #e94560; margin-bottom: 12px; }
+  .notes ul { list-style: none; }
+  .notes ul li { padding: 6px 0; color: #888; font-size: 0.9rem; }
+  .notes ul li strong { color: #ccc; }
+
+  .footer { text-align: center; padding: 40px; color: #333; font-size: 0.8rem; border-top: 1px solid #1a1a1a; margin-top: 60px; }
+
+  @media (max-width: 768px) {
+    .info-grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 2rem; }
+    .stats-bar { gap: 20px; }
+    .phase-header { flex-wrap: wrap; }
+    .phase-status { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>PLAN <span>MONOPOLY</span></h1>
+  <p>Monopoly 3D Multiplayer — Unreal Engine 5 · C++/Blueprints Hybrid</p>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat">
+    <div class="stat-value">7</div>
+    <div class="stat-label">Fases</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">21</div>
+    <div class="stat-label">Pasos</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">33</div>
+    <div class="stat-label">Archivos creados</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">3,823</div>
+    <div class="stat-label">Líneas de código</div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- PROJECT INFO -->
+<div class="info-grid">
+  <div class="info-card">
+    <h3>Proyecto</h3>
+    <ul>
+      <li><strong>Nombre:</strong> MonopolyGame</li>
+      <li><strong>Engine:</strong> Unreal Engine 5.7</li>
+      <li><strong>Arquitectura:</strong> Híbrido C++ / Blueprints</li>
+      <li><strong>Tipo:</strong> Desktop · Multiplayer · 3D</li>
+      <li><strong>Basado en:</strong> <a href="https://github.com/itaylayzer/Monopoly" target="_blank">itaylayzer/Monopoly</a> (lógica portada)</li>
+    </ul>
+  </div>
+  <div class="info-card">
+    <h3>Links</h3>
+    <ul>
+      <li><a href="https://github.com/plataformas-trazos/MonopolyGame" target="_blank">GitHub Repository</a></li>
+      <li><strong>Local:</strong> <code>Antigravity/MonopolyGame/</code></li>
+      <li><strong>Networking:</strong> Server-authoritative (RPCs)</li>
+      <li><strong>Players:</strong> 2-8 (humanos + bots)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FASE 1 -->
+<!-- ============================================================ -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-number done">1</div>
+    <div>
+      <div class="phase-title">Código C++ Base</div>
+      <div class="phase-subtitle">Estructuras, lógica del juego, networking, IA</div>
+    </div>
+    <div class="phase-status status-done">Completada</div>
+  </div>
+
+  <div class="file-tree">
+<span class="folder">MonopolyGame/</span>
+├── MonopolyGame.uproject              <span class="comment">// Proyecto UE5</span>
+├── .gitignore
+├── <span class="folder">Data/</span>
+│   └── <span class="file">BoardData.json</span>                <span class="comment">// 40 tiles + 15 Chance + 16 Community Chest</span>
+├── <span class="folder">Source/</span>
+│   ├── <span class="file">MonopolyGame.Target.cs</span>
+│   ├── <span class="file">MonopolyGameEditor.Target.cs</span>
+│   └── <span class="folder">MonopolyGame/</span>
+│       ├── <span class="file">MonopolyGame.Build.cs</span>      <span class="comment">// Dependencias del módulo</span>
+│       ├── <span class="file">MonopolyGame.h/.cpp</span>        <span class="comment">// Module entry</span>
+│       ├── <span class="folder">Core/</span>
+│       │   ├── <span class="file">MonopolyTypes.h</span>        <span class="comment">// 7 enums, 7 structs, 10 delegates, constantes</span>
+│       │   ├── <span class="file">MonopolyGameMode.h/.cpp</span> <span class="comment">// Server authority: turnos, dados, compra, renta, cartas, cárcel, trading</span>
+│       │   ├── <span class="file">MonopolyGameState.h/.cpp</span> <span class="comment">// Replicated: fase, turno, dados, supply</span>
+│       │   ├── <span class="file">MonopolyPlayerState.h/.cpp</span> <span class="comment">// Per-player: dinero, posición, propiedades, jail</span>
+│       │   └── <span class="file">MonopolyPlayerController.h/.cpp</span> <span class="comment">// 12 Server RPCs + 8 Client RPCs</span>
+│       ├── <span class="folder">Board/</span>
+│       │   ├── <span class="file">BoardManager.h/.cpp</span>    <span class="comment">// 40 tiles hardcoded, lookup por posición/grupo</span>
+│       │   ├── <span class="file">TileActor.h/.cpp</span>       <span class="comment">// Visual tile: highlight, color, edificios</span>
+│       │   └── <span class="file">PieceActor.h/.cpp</span>      <span class="comment">// Token animado: hop parabólico step-by-step</span>
+│       ├── <span class="folder">Logic/</span>
+│       │   ├── <span class="file">CardDeck.h/.cpp</span>        <span class="comment">// Chance (15) + Community Chest (16), shuffle</span>
+│       │   ├── <span class="file">RentCalculator.h/.cpp</span>  <span class="comment">// Property/Railroad/Utility rent</span>
+│       │   ├── <span class="file">TradeManager.h/.cpp</span>    <span class="comment">// Trade validation + execution</span>
+│       │   └── <span class="file">JailSystem.h/.cpp</span>      <span class="comment">// 3 escape methods, turn ticking</span>
+│       └── <span class="folder">AI/</span>
+│           └── <span class="file">MonopolyAIController.h/.cpp</span> <span class="comment">// Bot con heurísticas</span>
+  </div>
+
+  <h4 style="color: #4ea8de; margin: 20px 0 12px;">Features implementados en C++</h4>
+  <table class="features-table">
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>Repo original</th>
+        <th>Este proyecto</th>
+        <th>Tipo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Tablero 40 casillas (datos oficiales)</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td>Sistema de turnos server-authoritative</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span> <span class="tech-badge badge-net">NET</span></td></tr>
+      <tr><td>Dados aleatorios (servidor)</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td>Compra/venta de propiedades</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td>Cálculo de renta (property/railroad/utility)</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td>Casas (1-4) + hoteles</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td>15 Chance + 16 Community Chest cards</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td>Cárcel (3 formas de escapar)</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td>Trading entre jugadores</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td>4 modos de juego</td><td class="check">✓</td><td class="check">✓</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td>Bot AI</td><td>Random</td><td>Heurísticas</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td><strong>Dobles = turno extra</strong></td><td class="cross">✗</td><td class="check">✓ nuevo</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td><strong>3 dobles = cárcel</strong></td><td class="cross">✗</td><td class="check">✓ nuevo</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td><strong>Monopoly = renta x2</strong></td><td class="cross">✗</td><td class="check">✓ nuevo</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td><strong>Supply casas/hoteles (32/12)</strong></td><td class="cross">✗</td><td class="check">✓ nuevo</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td><strong>Hipoteca completa</strong></td><td>Solo railroads</td><td class="check">✓ todas</td><td><span class="tech-badge badge-cpp">C++</span></td></tr>
+      <tr><td><strong>Networking replicado</strong></td><td>PeerJS (P2P)</td><td>UE5 RPCs</td><td><span class="tech-badge badge-net">NET</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ============================================================ -->
+<!-- FASE 2 -->
+<!-- ============================================================ -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-number">2</div>
+    <div>
+      <div class="phase-title">Tablero 3D</div>
+      <div class="phase-subtitle">Level, tiles, materiales, iluminación</div>
+    </div>
+    <div class="phase-status status-next">Siguiente</div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <div class="step-title">Crear el Level del tablero</div>
+        <div class="step-desc">File → New Level → Empty Level → guardar como <code>BoardLevel</code></div>
+        <div class="step-detail">
+          Añadir iluminación básica: <code>DirectionalLight</code> (sol) + <code>SkyLight</code> (ambiente) + <code>SkyAtmosphere</code> + <code>ExponentialHeightFog</code> para volumen.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-content">
+        <div class="step-title">Plano base del tablero</div>
+        <div class="step-desc">Crear un plano escalado como superficie del tablero</div>
+        <div class="step-detail">
+          Tamaño: <code>4000 x 4000</code> unidades Unreal. Material base con color verde oscuro (estilo Monopoly clásico). Puede ser un <code>StaticMesh</code> plano o un modelo importado.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">6</div>
+      <div class="step-content">
+        <div class="step-title">Colocar los 40 TileActors</div>
+        <div class="step-desc">Instanciar TileActor en el nivel, formando un cuadrado con 10 casillas por lado</div>
+        <div class="step-detail">
+          <strong>Layout del tablero (vista superior):</strong><br><br>
+          Fila inferior (pos 0→9): Go → Jail (izquierda a derecha)<br>
+          Lado izquierdo (pos 10→19): Jail → Free Parking (abajo a arriba)<br>
+          Fila superior (pos 20→29): Free Parking → Go To Jail (izquierda a derecha)<br>
+          Lado derecho (pos 30→39): Go To Jail → Boardwalk (arriba a abajo)<br><br>
+          En el <strong>Details panel</strong> de cada TileActor → asignar <code>Board Position</code> (0-39). El <code>BoardManager</code> cargará nombre, precio, grupo automáticamente al arrancar.
+          <br><br>
+          <strong>Tip:</strong> Se puede crear un Blueprint o script de Editor para auto-posicionar los 40 tiles en cuadrado, evitando colocarlos a mano uno a uno.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">7</div>
+      <div class="step-content">
+        <div class="step-title">Material de las casillas (M_Tile)</div>
+        <div class="step-desc">Material dinámico con parámetros para color de grupo, propietario y highlight</div>
+        <div class="step-detail">
+          Crear Material <code>M_Tile</code> con estos <strong>parámetros</strong>:<br><br>
+          • <code>GroupColor</code> (Vector) — color del grupo inmobiliario (marrón, azul claro, rosa, etc.)<br>
+          • <code>OwnerColor</code> (Vector) — color del jugador propietario (se actualiza al comprar)<br>
+          • <code>Highlight</code> (Scalar, 0-1) — brillo pulsante cuando es la casilla activa<br><br>
+          <strong>Colores por grupo:</strong><br>
+          Brown: <code>(0.55, 0.27, 0.07)</code> · LightBlue: <code>(0.68, 0.85, 0.9)</code> · Pink: <code>(0.85, 0.2, 0.6)</code><br>
+          Orange: <code>(1, 0.5, 0)</code> · Red: <code>(0.9, 0.1, 0.1)</code> · Yellow: <code>(1, 0.95, 0.2)</code><br>
+          Green: <code>(0.1, 0.6, 0.1)</code> · DarkBlue: <code>(0.05, 0.05, 0.6)</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FASE 3 -->
+<!-- ============================================================ -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-number">3</div>
+    <div>
+      <div class="phase-title">Fichas de Jugador y Cámara</div>
+      <div class="phase-subtitle">Tokens 3D, spawn, cámara orbital</div>
+    </div>
+    <div class="phase-status status-pending">Pendiente</div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">8</div>
+      <div class="step-content">
+        <div class="step-title">Crear meshes de fichas</div>
+        <div class="step-desc">Modelos placeholder para las fichas de jugador</div>
+        <div class="step-detail">
+          Usar formas básicas de UE5 como placeholder: <code>Cylinder</code>, <code>Cone</code>, <code>Cube</code> con colores distintos.<br><br>
+          El <code>PieceActor</code> ya tiene:<br>
+          • Material dinámico con <code>BaseColor</code> por jugador<br>
+          • Animación de movimiento step-by-step con hop parabólico (30 UU de altura)<br>
+          • Evento <code>OnMovementComplete</code> para sincronizar con la lógica del juego<br><br>
+          <strong>Más adelante:</strong> Reemplazar con modelos de fichas clásicas (sombrero, coche, perro, plancha, etc.) importados desde Blender o el Marketplace.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">9</div>
+      <div class="step-content">
+        <div class="step-title">Sistema de spawn de fichas</div>
+        <div class="step-desc">Spawnear PieceActor por cada jugador al iniciar la partida</div>
+        <div class="step-detail">
+          En <code>MonopolyGameMode::StartGame()</code>:<br>
+          • Iterar PlayerArray → SpawnActor&lt;APieceActor&gt; por cada jugador<br>
+          • Asignar <code>PlayerIndex</code> y <code>PlayerColor</code><br>
+          • Posicionar en la casilla GO (posición 0)<br>
+          • Cada TileActor tiene <code>PieceStandPositions</code> (hasta 8 offsets) para que no se solapen las fichas
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">10</div>
+      <div class="step-content">
+        <div class="step-title">Cámara orbital</div>
+        <div class="step-desc">Vista 3D del tablero con rotación y zoom</div>
+        <div class="step-detail">
+          Implementar con <code>SpringArmComponent</code> + <code>CameraComponent</code>:<br><br>
+          • <strong>Posición:</strong> Centro del tablero, mirando hacia abajo (ángulo 45°-60°)<br>
+          • <strong>Distancia:</strong> ~3000 UU del centro (ajustable con zoom)<br>
+          • <strong>Rotación:</strong> Clic derecho + arrastrar para rotar alrededor del tablero<br>
+          • <strong>Zoom:</strong> Scroll del ratón (min 1500, max 5000 UU)<br>
+          • <strong>Focus:</strong> Al tirar dados, cámara hace lerp suave hacia la casilla donde cae el jugador<br>
+          • <strong>Input:</strong> Configurar en <code>MonopolyPlayerController</code> con Enhanced Input System
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FASE 4 -->
+<!-- ============================================================ -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-number">4</div>
+    <div>
+      <div class="phase-title">Interfaz de Usuario (UI)</div>
+      <div class="phase-subtitle">UMG Widgets para toda la interacción del juego</div>
+    </div>
+    <div class="phase-status status-pending">Pendiente</div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">11</div>
+      <div class="step-content">
+        <div class="step-title">Widget de Lobby</div>
+        <div class="step-desc">Pantalla pre-partida: jugadores, ready, configuración</div>
+        <div class="step-detail">
+          <span class="tech-badge badge-umg">UMG Blueprint</span><br><br>
+          • <strong>Lista de jugadores</strong> conectados (nombre, color, icono ready)<br>
+          • <strong>Botón "Ready"</strong> → llama <code>Server_SetReady(true)</code><br>
+          • <strong>Selector de modo</strong>: Classic / Monopol / Monopol+Trains / RunDown<br>
+          • <strong>Botón "Start Game"</strong> (solo visible para el host) → llama <code>Server_RequestStartGame()</code><br>
+          • <strong>Configuración</strong>: Nº de bots (0-6), dinero inicial<br>
+          • <strong>Chat</strong>: Text box + scroll de mensajes
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">12</div>
+      <div class="step-content">
+        <div class="step-title">HUD principal del juego</div>
+        <div class="step-desc">Información visible durante la partida</div>
+        <div class="step-detail">
+          <span class="tech-badge badge-umg">UMG Blueprint</span><br><br>
+          <strong>Panel superior:</strong> Turno actual (nombre + color), fase del turno, timer (modo RunDown)<br>
+          <strong>Panel lateral izquierdo:</strong> Lista de jugadores → nombre, dinero, nº propiedades, estado (activo/cárcel/eliminado)<br>
+          <strong>Panel inferior:</strong> Botones de acción contextuales:<br>
+          • "Tirar Dados" (visible en WaitingForRoll)<br>
+          • "Comprar / Rechazar" (visible en TileAction si propiedad libre)<br>
+          • "Fin de Turno" (visible en TurnComplete)<br>
+          • "Construir" (desplegable con propiedades donde puedes construir)<br>
+          • "Hipotecar" / "Deshypotecar"<br>
+          • "Proponer Trade"
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">13</div>
+      <div class="step-content">
+        <div class="step-title">Widget de dados</div>
+        <div class="step-desc">Animación visual de los dados con resultado</div>
+        <div class="step-detail">
+          <span class="tech-badge badge-umg">UMG Blueprint</span> <span class="tech-badge badge-bp">Blueprint</span><br><br>
+          <strong>Opción A (simple):</strong> Widget 2D con dos imágenes de dados que rotan/cambian rápido y se detienen en el resultado.<br>
+          <strong>Opción B (3D):</strong> Dos dados 3D (cubos con textura de puntos) que caen con physics simulation en una bandeja, se leen las caras superiores.<br><br>
+          • Bind a <code>OnDiceRolled</code> del GameState<br>
+          • Mostrar "DOBLES!" si <code>bIsDoubles == true</code><br>
+          • Animación dura ~1.5 segundos antes de mover la ficha
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">14</div>
+      <div class="step-content">
+        <div class="step-title">Diálogo de compra de propiedad</div>
+        <div class="step-desc">Pop-up cuando caes en una propiedad libre</div>
+        <div class="step-detail">
+          <span class="tech-badge badge-umg">UMG Blueprint</span><br><br>
+          • <strong>Tarjeta de propiedad</strong>: nombre, grupo (color), precio, renta base, renta con casas/hotel, coste de casa<br>
+          • <strong>Tu dinero actual</strong> (resaltado en rojo si no puedes permitírtelo)<br>
+          • <strong>Botón "Comprar"</strong> → <code>Server_RequestBuyProperty()</code><br>
+          • <strong>Botón "Rechazar"</strong> → <code>Server_RequestDeclineProperty()</code> (futura: activa subasta)<br>
+          • Trigger: <code>Client_ShowPropertyPurchaseOffer(TilePosition, Price)</code>
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">15</div>
+      <div class="step-content">
+        <div class="step-title">Diálogo de carta (Chance / Community Chest)</div>
+        <div class="step-desc">Muestra la carta sacada con su efecto</div>
+        <div class="step-detail">
+          <span class="tech-badge badge-umg">UMG Blueprint</span><br><br>
+          • <strong>Imagen</strong> de carta (Chance = naranja, Community Chest = azul)<br>
+          • <strong>Título</strong> de la carta (ej: "Bank Error in Your Favor")<br>
+          • <strong>Descripción</strong> del efecto (ej: "Collect $200")<br>
+          • <strong>Botón "OK"</strong> para continuar<br>
+          • Animación de entrada: carta sube desde abajo con flip<br>
+          • Trigger: <code>Client_ShowCardEffect(Card)</code>
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">16</div>
+      <div class="step-content">
+        <div class="step-title">Diálogo de cárcel</div>
+        <div class="step-desc">Opciones para escapar de la cárcel</div>
+        <div class="step-detail">
+          <span class="tech-badge badge-umg">UMG Blueprint</span><br><br>
+          Tres botones según disponibilidad:<br>
+          • <strong>"Tirar Dados"</strong> (siempre disponible) → intenta sacar dobles<br>
+          • <strong>"Pagar $50"</strong> (si tiene dinero) → <code>Server_RequestJailEscape(PayFine)</code><br>
+          • <strong>"Usar Carta"</strong> (si tiene Get Out of Jail Free) → <code>Server_RequestJailEscape(UseCard)</code><br><br>
+          Mostrar: turnos restantes en cárcel, dinero disponible, nº de cartas<br>
+          Trigger: <code>Client_NotifyJailOptions(bHasCard, JailTurnsLeft)</code>
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">17</div>
+      <div class="step-content">
+        <div class="step-title">Diálogo de Trade</div>
+        <div class="step-desc">Interfaz para proponer y aceptar intercambios</div>
+        <div class="step-detail">
+          <span class="tech-badge badge-umg">UMG Blueprint</span><br><br>
+          <strong>Panel izquierdo (tú ofreces):</strong><br>
+          • Slider de dinero a ofrecer<br>
+          • Lista de tus propiedades (checkbox para seleccionar)<br><br>
+          <strong>Panel derecho (tú pides):</strong><br>
+          • Slider de dinero a pedir<br>
+          • Lista de propiedades del otro jugador (checkbox)<br><br>
+          • <strong>Selector de jugador</strong> destinatario (dropdown)<br>
+          • <strong>Botón "Proponer"</strong> → <code>Server_RequestTrade(Offer)</code><br>
+          • <strong>Botón "Cancelar"</strong><br><br>
+          <strong>Para el receptor:</strong> Pop-up con la oferta → "Aceptar" / "Rechazar"<br>
+          Trigger: <code>Client_ShowTradeOffer(Offer)</code>
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">18</div>
+      <div class="step-content">
+        <div class="step-title">Pantalla Game Over</div>
+        <div class="step-desc">Victoria / derrota con estadísticas</div>
+        <div class="step-detail">
+          <span class="tech-badge badge-umg">UMG Blueprint</span><br><br>
+          • <strong>Nombre del ganador</strong> (grande, con su color)<br>
+          • <strong>Tabla de estadísticas</strong> de todos los jugadores:<br>
+          &nbsp;&nbsp;— Dinero final<br>
+          &nbsp;&nbsp;— Propiedades totales<br>
+          &nbsp;&nbsp;— Renta total cobrada<br>
+          &nbsp;&nbsp;— Veces pasando por Go<br>
+          &nbsp;&nbsp;— Turnos jugados<br>
+          • <strong>Botón "Volver al Lobby"</strong><br>
+          • <strong>Botón "Revancha"</strong> (nueva partida, mismos jugadores)<br>
+          • Trigger: <code>Client_NotifyGameOver(WinnerIndex)</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FASE 5 -->
+<!-- ============================================================ -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-number">5</div>
+    <div>
+      <div class="phase-title">Integración y Testing</div>
+      <div class="phase-subtitle">Conectar UI a eventos, probar flujo completo</div>
+    </div>
+    <div class="phase-status status-pending">Pendiente</div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">19</div>
+      <div class="step-content">
+        <div class="step-title">Bind de eventos GameState → UI</div>
+        <div class="step-desc">Conectar todos los delegates replicados a los widgets</div>
+        <div class="step-detail">
+          En <code>MonopolyPlayerController::BeginPlay()</code> o en los Widget Blueprints:<br><br>
+          <strong>Eventos del GameState:</strong><br>
+          • <code>OnDiceRolled</code> → actualizar widget de dados + animar ficha<br>
+          • <code>OnTurnChanged</code> → resaltar jugador activo en HUD + highlight tile<br>
+          • <code>OnTurnPhaseChanged</code> → mostrar/ocultar botones de acción<br>
+          • <code>OnCardDrawn</code> → mostrar diálogo de carta<br>
+          • <code>OnGamePhaseChanged</code> → transición Lobby → Playing → GameOver<br>
+          • <code>OnGameWon</code> → mostrar pantalla de victoria<br>
+          • <code>OnPlayerEliminated</code> → marcar jugador como eliminado en HUD<br><br>
+          <strong>Eventos del PlayerState:</strong><br>
+          • <code>OnBalanceChanged</code> → actualizar dinero en HUD (con animación +/- verde/rojo)<br>
+          • <code>OnPlayerMoved</code> → mover PieceActor a nueva posición<br><br>
+          <strong>Client RPCs → UI:</strong><br>
+          • <code>Client_NotifyYourTurn</code> → habilitar botón "Tirar Dados"<br>
+          • <code>Client_ShowPropertyPurchaseOffer</code> → abrir diálogo compra<br>
+          • <code>Client_ShowCardEffect</code> → abrir diálogo carta<br>
+          • <code>Client_NotifyJailOptions</code> → abrir diálogo cárcel<br>
+          • <code>Client_ShowTradeOffer</code> → abrir diálogo trade<br>
+          • <code>Client_NotifyPayment</code> → toast "Pagaste $X a Jugador Y"<br>
+          • <code>Client_ShowMessage</code> → toast genérico
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">20</div>
+      <div class="step-content">
+        <div class="step-title">Test Play In Editor (PIE)</div>
+        <div class="step-desc">Probar flujo completo: 1 humano + 1 bot</div>
+        <div class="step-detail">
+          <strong>Checklist de testing:</strong><br><br>
+          ☐ Lobby: conectar, ready, start game<br>
+          ☐ Dados: tirar, ver resultado, mover ficha animada<br>
+          ☐ Pasar por Go: recibir $200<br>
+          ☐ Comprar propiedad: diálogo aparece, compra funciona, dinero se descuenta<br>
+          ☐ Pagar renta: caer en propiedad de otro, pago automático<br>
+          ☐ Monopoly rent x2: tener todo un grupo, renta se duplica<br>
+          ☐ Construir casas: tener monopoly, botón build funciona<br>
+          ☐ Carta Chance: efecto se aplica (mover, cobrar, pagar, cárcel)<br>
+          ☐ Carta Community Chest: efecto se aplica<br>
+          ☐ Cárcel: caer en Go To Jail, opciones de escape funcionan<br>
+          ☐ Dobles: turno extra funciona<br>
+          ☐ 3 dobles: envía a cárcel<br>
+          ☐ Hipoteca: hipotecar/deshypotecar funciona<br>
+          ☐ Trade: proponer, aceptar, propiedades se transfieren<br>
+          ☐ Bancarrota: jugador eliminado cuando balance &lt; 0<br>
+          ☐ Victoria: último jugador en pie gana, pantalla game over aparece<br>
+          ☐ Bot: bot toma decisiones automáticas (comprar, construir, escapar cárcel)
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FASE 6 -->
+<!-- ============================================================ -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-number">6</div>
+    <div>
+      <div class="phase-title">Multiplayer</div>
+      <div class="phase-subtitle">Listen Server, lobby real, sincronización</div>
+    </div>
+    <div class="phase-status status-pending">Pendiente</div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">21</div>
+      <div class="step-content">
+        <div class="step-title">Test Listen Server (2-4 jugadores)</div>
+        <div class="step-desc">Verificar networking con múltiples instancias</div>
+        <div class="step-detail">
+          En UE5 Editor:<br>
+          • Play → <strong>Number of Players: 2-4</strong><br>
+          • <strong>Net Mode: Play As Listen Server</strong><br><br>
+          <strong>Verificar:</strong><br>
+          ☐ Todos los jugadores ven el mismo estado del tablero<br>
+          ☐ Solo el jugador activo puede tirar dados<br>
+          ☐ Compras/ventas se reflejan en todos los clientes<br>
+          ☐ Movimiento de fichas se ve en todos los clientes<br>
+          ☐ Pagos de renta se sincronizan<br>
+          ☐ Cartas se muestran solo al jugador que las saca<br>
+          ☐ Trade funciona entre dos jugadores reales<br>
+          ☐ Desconexión de un jugador → se elimina correctamente<br>
+          ☐ No hay desyncs (el GameState es autoritativo)
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">22</div>
+      <div class="step-content">
+        <div class="step-title">Lobby funcional con host/join</div>
+        <div class="step-desc">Sistema real de crear y unirse a partidas</div>
+        <div class="step-detail">
+          <strong>Host:</strong><br>
+          • Crea sesión con <code>CreateSession</code> (Online Subsystem)<br>
+          • Abre nivel como Listen Server: <code>ServerTravel("BoardLevel?listen")</code><br>
+          • Muestra IP/código de sala para compartir<br><br>
+          <strong>Join:</strong><br>
+          • Input field para IP del host<br>
+          • <code>ClientTravel(IP, TRAVEL_Absolute)</code><br>
+          • Se conecta y aparece en el lobby<br><br>
+          <strong>Alternativa (LAN):</strong><br>
+          • FindSessions para buscar partidas en la red local<br>
+          • Lista de servidores disponibles con "Join" button<br><br>
+          <strong>Futuro:</strong> Steam Online Subsystem o EOS para matchmaking online
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FASE 7 -->
+<!-- ============================================================ -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-number">7</div>
+    <div>
+      <div class="phase-title">Polish y Acabados</div>
+      <div class="phase-subtitle">Audio, VFX, modelos finales, menú principal</div>
+    </div>
+    <div class="phase-status status-pending">Pendiente</div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">23</div>
+      <div class="step-content">
+        <div class="step-title">Sonidos</div>
+        <div class="step-desc">Efectos de audio para todas las acciones del juego</div>
+        <div class="step-detail">
+          • <strong>Dados:</strong> sonido de dados rodando + impacto al caer<br>
+          • <strong>Movimiento ficha:</strong> tap-tap-tap al avanzar casilla a casilla<br>
+          • <strong>Compra:</strong> sonido de caja registradora / monedas<br>
+          • <strong>Pago de renta:</strong> sonido de monedas perdidas<br>
+          • <strong>Carta:</strong> sonido de carta siendo sacada<br>
+          • <strong>Construir casa:</strong> sonido de martillo / construcción<br>
+          • <strong>Cárcel:</strong> sonido de reja cerrándose<br>
+          • <strong>Bancarrota:</strong> sonido dramático<br>
+          • <strong>Victoria:</strong> fanfarria / celebración<br>
+          • <strong>Música:</strong> loop de fondo relajado estilo board game<br><br>
+          Fuentes: Freesound.org, UE5 Marketplace (free packs), o generados con IA
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">24</div>
+      <div class="step-content">
+        <div class="step-title">Animaciones de cámara</div>
+        <div class="step-desc">Movimientos cinematográficos durante el juego</div>
+        <div class="step-detail">
+          • <strong>Al tirar dados:</strong> cámara hace zoom suave hacia el jugador activo<br>
+          • <strong>Al mover ficha:</strong> cámara sigue la ficha por el tablero<br>
+          • <strong>Al comprar:</strong> zoom a la casilla comprada (1.5s) → vuelve a vista general<br>
+          • <strong>Al sacar carta:</strong> ligero zoom in + desenfoque del fondo<br>
+          • <strong>Game Over:</strong> cámara orbita alrededor del ganador<br>
+          • <strong>Transición Lobby→Game:</strong> cámara baja desde vista aérea al tablero
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">25</div>
+      <div class="step-content">
+        <div class="step-title">Modelos 3D finales</div>
+        <div class="step-desc">Reemplazar placeholders con modelos de calidad</div>
+        <div class="step-detail">
+          <strong>Tablero:</strong> Modelo detallado con textos grabados, bordes elevados, esquinas especiales<br>
+          <strong>Fichas clásicas:</strong> Sombrero, coche, perro, plancha, barco, bota (6-8 modelos)<br>
+          <strong>Casas:</strong> Modelo de casa verde (pequeña)<br>
+          <strong>Hoteles:</strong> Modelo de hotel rojo (más grande)<br>
+          <strong>Dados:</strong> Modelos 3D con puntos, bordes redondeados<br>
+          <strong>Dinero:</strong> Billetes animados para transacciones (opcional)<br>
+          <strong>Cartas:</strong> Modelos 3D de cartas con flip animation<br><br>
+          Fuentes: Blender (modelado propio), Sketchfab (free models), UE5 Marketplace
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">26</div>
+      <div class="step-content">
+        <div class="step-title">Menú principal</div>
+        <div class="step-desc">Pantalla de inicio del juego</div>
+        <div class="step-detail">
+          • <strong>Logo / título</strong> del juego<br>
+          • <strong>"Jugar"</strong> → opciones: Host / Join / vs Bots<br>
+          • <strong>"Opciones"</strong> → volumen, resolución, calidad gráfica, controles<br>
+          • <strong>"Créditos"</strong><br>
+          • <strong>"Salir"</strong><br>
+          • <strong>Fondo:</strong> tablero 3D rotando lentamente con iluminación atmosférica<br>
+          • <strong>Música:</strong> tema principal diferente al de partida
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTAS TÉCNICAS -->
+<div class="notes">
+  <h3>Notas Técnicas</h3>
+  <ul>
+    <li><strong>Networking:</strong> Server-authoritative. GameMode corre SOLO en servidor. GameState y PlayerState se replican a todos los clientes vía DOREPLIFETIME.</li>
+    <li><strong>RPCs:</strong> <code>Server_Request*</code> (client→server, 12 funciones) / <code>Client_Notify*</code> (server→client, 8 funciones)</li>
+    <li><strong>Datos del tablero:</strong> Hardcoded en <code>BoardManager::InitializeFromData()</code>. JSON de referencia en <code>Data/BoardData.json</code>.</li>
+    <li><strong>Constantes:</strong> Namespace <code>MonopolyConstants</code> en MonopolyTypes.h — BOARD_SIZE=40, GO_SALARY=200, JAIL_FINE=50, MAX_HOUSES=32, MAX_HOTELS=12, etc.</li>
+    <li><strong>Delegates:</strong> 10 multicast delegates para desacoplar lógica de UI (OnDiceRolled, OnTurnChanged, OnBalanceChanged, etc.)</li>
+    <li><strong>AI:</strong> Configurable con <code>BuyAggressiveness</code> (0-1), <code>BuildAggressiveness</code> (0-1), <code>MinCashReserve</code> ($200 default)</li>
+    <li><strong>Memoria:</strong> La primera compilación de UE5 requiere ~40GB RAM libres. Cerrar todo lo demás antes de compilar.</li>
+  </ul>
+</div>
+
+<!-- ARCHITECTURE DIAGRAM -->
+<div class="notes">
+  <h3>Arquitectura de Clases</h3>
+  <div class="file-tree" style="line-height: 2;">
+<span class="folder">SERVER ONLY (GameMode)</span>
+│
+├── AMonopolyGameMode ─────────── Turnos, reglas, validación, win conditions
+│   ├── owns → UBoardManager ──── Datos de 40 casillas, lookup, group sizes
+│   ├── owns → UCardDeck (x2) ─── Chance deck + Community Chest deck
+│   ├── uses → FRentCalculator ── Cálculo de renta (static, pure functions)
+│   ├── uses → FJailSystem ────── Lógica de cárcel (static)
+│   └── uses → UTradeManager ──── Validación y ejecución de trades (static)
+│
+<span class="folder">REPLICATED (visible a todos)</span>
+│
+├── AMonopolyGameState ────────── Fase, turno actual, dados, supply casas/hoteles
+│   └── delegates ──────────────── OnGamePhaseChanged, OnTurnChanged, OnDiceRolled...
+│
+├── AMonopolyPlayerState (x8) ── Dinero, posición, propiedades, jail, stats
+│   └── delegates ──────────────── OnBalanceChanged, OnPlayerMoved
+│
+<span class="folder">PER-CLIENT</span>
+│
+├── AMonopolyPlayerController ── Input → Server RPCs → UI Client RPCs
+│
+<span class="folder">AI</span>
+│
+├── AMonopolyAIController ────── Bot con heurísticas de decisión
+│
+<span class="folder">VISUAL (en el Level)</span>
+│
+├── ATileActor (x40) ──────────── Casilla visual: mesh, material, highlight, edificios
+└── APieceActor (x8) ──────────── Ficha de jugador: color, animación de movimiento
+  </div>
+</div>
+
+</div>
+
+<div class="footer">
+  PLAN MONOPOLY · MonopolyGame UE5 · Generado el 4 de abril de 2026<br>
+  GitHub: <a href="https://github.com/plataformas-trazos/MonopolyGame" style="color: #4ea8de;">plataformas-trazos/MonopolyGame</a>
+</div>
+
+</body>
+</html>
